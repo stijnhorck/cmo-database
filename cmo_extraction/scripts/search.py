@@ -63,7 +63,13 @@ def _load_cache() -> dict:
 
     n = len(rows)
     cmo_id_to_idx = {r[0]: i for i, r in enumerate(rows)}
-    mats = {f: np.zeros((n, 1536), dtype="float32") for f in FIELDS}
+    # float16, not float32: halves resident memory for the embedding set
+    # (~360MB -> ~180MB at this corpus size) with no meaningful loss of
+    # ranking precision -- this is what made the app OOM on a 512MB host.
+    # Allocating directly as float16 (rather than building float32 then
+    # casting down) avoids ever holding both full copies in memory at once;
+    # each row is downcast individually on assignment.
+    mats = {f: np.zeros((n, 1536), dtype="float16") for f in FIELDS}
 
     for cmo_id, field, _model, _dim, vector in cur.execute(
         "SELECT cmo_id, field, model, dim, vector FROM cmo_embeddings"
@@ -91,14 +97,18 @@ def search(query: str, w_c: float, w_m: float, w_o: float, top_k: int = 5) -> li
     client = OpenAI(api_key=load_api_key())
     q_vec = np.array(client.embeddings.create(model=MODEL, input=[query]).data[0].embedding, dtype="float32")
     q_vec = q_vec / (np.linalg.norm(q_vec) or 1.0)
+    # Cast down to float16 to match the cached matrices -- mixing float32
+    # into a float16 @ dot-product would make numpy upcast the WHOLE cached
+    # matrix to float32 for the operation, briefly doubling memory again.
+    q_vec = q_vec.astype("float16")
 
     cache = _load_cache()
     mats = cache["mats"]
 
-    sim_cmo = mats["cmo"] @ q_vec
-    sim_c = mats["context"] @ q_vec
-    sim_m = mats["mechanism"] @ q_vec
-    sim_o = mats["outcome"] @ q_vec
+    sim_cmo = (mats["cmo"] @ q_vec).astype("float32")
+    sim_c = (mats["context"] @ q_vec).astype("float32")
+    sim_m = (mats["mechanism"] @ q_vec).astype("float32")
+    sim_o = (mats["outcome"] @ q_vec).astype("float32")
 
     term_cmo = CMO_WEIGHT * sim_cmo
     term_c = (1 - CMO_WEIGHT) * w_c * sim_c
