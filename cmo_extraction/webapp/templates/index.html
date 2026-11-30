@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CMO Search</title>
+<style>
+  :root {
+    --bg: #faf7f2;
+    --panel: #ffffff;
+    --border: #e7e0d2;
+    --text: #2a2822;
+    --muted: #8a8475;
+    --accent: #a8542f;
+    --accent-dark: #7a3d20;
+    --sage: #5c7a66;
+    --sage-bg: #eef2ee;
+    --tier-detailed: #f1ebdd;
+    --tier-detailed-text: #8a6d3b;
+    --tier-pt: #ede0da;
+    --tier-pt-text: #a8542f;
+    --tier-only: #e4ece4;
+    --tier-only-text: #4a6b55;
+    --mark-bg: #f6d9a8;
+    --shadow: 0 1px 2px rgba(40, 30, 10, 0.04), 0 6px 20px rgba(40, 30, 10, 0.05);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+  a { color: var(--accent); }
+  mark { background: var(--mark-bg); color: inherit; border-radius: 3px; padding: 0 2px; }
+
+  /* ---------- Landing view ---------- */
+  #landing { max-width: 720px; margin: 0 auto; padding: 64px 24px 80px; text-align: center; }
+  .eyebrow {
+    display: inline-block;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 16px;
+  }
+  #landing h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 40px;
+    line-height: 1.22;
+    margin: 0 0 16px;
+    color: var(--accent-dark);
+  }
+  #landing > p.lead {
+    font-size: 17px;
+    line-height: 1.65;
+    color: var(--muted);
+    margin: 0 auto 36px;
+    max-width: 580px;
+  }
+
+  .cmo-explainer {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 36px;
+    text-align: left;
+  }
+  .cmo-explainer .card {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 18px 20px;
+    box-shadow: var(--shadow);
+  }
+  .cmo-explainer .letter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: var(--sage-bg);
+    color: var(--sage);
+    font-weight: 700;
+    font-size: 14px;
+    margin-bottom: 10px;
+  }
+  .cmo-explainer .card h3 { font-size: 14px; margin: 0 0 6px; color: var(--text); }
+  .cmo-explainer .card p { font-size: 13px; line-height: 1.5; color: var(--muted); margin: 0; }
+
+  .tiers-note {
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: var(--muted);
+    max-width: 580px;
+    margin: 0 auto 36px;
+  }
+
+  #landingForm textarea {
+    width: 100%;
+    min-height: 100px;
+    padding: 20px 22px;
+    font-size: 17px;
+    font-family: inherit;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: #fffdfa;
+    box-shadow: var(--shadow);
+    resize: none;
+  }
+  #landingForm textarea:focus { outline: none; border-color: var(--accent); }
+  #landingForm button {
+    margin-top: 14px;
+    padding: 14px 32px;
+    border: none;
+    border-radius: 10px;
+    background: var(--accent);
+    color: white;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  #landingForm button:hover { background: var(--accent-dark); }
+  #stats-line { margin-top: 16px; font-size: 12.5px; color: var(--muted); }
+
+  /* ---------- App (results) view ---------- */
+  #app { display: none; }
+  .app-header { max-width: 760px; margin: 0 auto; padding: 24px 24px 0; }
+  .app-header a {
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .app-header a:hover { text-decoration: underline; }
+
+  .panel {
+    max-width: 760px;
+    margin: 20px auto 32px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 22px;
+    box-shadow: var(--shadow);
+  }
+  .query-row { display: flex; gap: 10px; margin-bottom: 18px; }
+  input[type=text] {
+    flex: 1;
+    padding: 13px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 15px;
+    background: #fffdfa;
+  }
+  input[type=text]:focus { outline: none; border-color: var(--accent); }
+  .panel button {
+    padding: 13px 22px;
+    border: none;
+    border-radius: 10px;
+    background: var(--accent);
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .panel button:hover { background: var(--accent-dark); }
+
+  .pref-label { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .weights { display: flex; gap: 22px; flex-wrap: wrap; align-items: center; }
+  .weight-field { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--muted); }
+  .weight-field label { width: 76px; }
+  .weight-field input[type=range] { width: 140px; accent-color: var(--accent); }
+  .weight-field .val { width: 30px; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
+
+  #results { max-width: 760px; margin: 0 auto 60px; }
+  .hit {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 22px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .hit:hover { transform: translateY(-1px); box-shadow: 0 2px 4px rgba(40,30,10,0.06), 0 10px 26px rgba(40,30,10,0.08); }
+
+  .hit-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 4px; }
+  .hit-label { font-size: 15px; font-weight: 700; color: var(--accent-dark); margin: 0; }
+  .tier-badge { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+  .tier-detailed { background: var(--tier-detailed); color: var(--tier-detailed-text); }
+  .tier-programme_theory { background: var(--tier-pt); color: var(--tier-pt-text); }
+  .tier-only { background: var(--tier-only); color: var(--tier-only-text); }
+
+  .cmo-lines { margin: 10px 0 14px; font-size: 14.5px; line-height: 1.6; }
+  .cmo-lines div { margin-bottom: 4px; }
+  .cmo-lines b { color: var(--sage); font-weight: 700; }
+
+  .provenance { font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 12px; margin-top: 4px; }
+  .provenance a { font-weight: 600; text-decoration: none; }
+  .provenance a:hover { text-decoration: underline; }
+
+  .empty, .loading { text-align: center; color: var(--muted); padding: 40px 0; font-size: 14px; }
+
+  @media (max-width: 640px) {
+    .cmo-explainer { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div id="landing">
+  <span class="eyebrow">CMO Database &middot; Realist Research</span>
+  <h1>Find the mechanism behind what works.</h1>
+  <p class="lead">This database collects findings from realist reviews and realist evaluations: academic literature that shows not just what works, but for whom, under what circumstances, and why.</p>
+
+  <div class="cmo-explainer">
+    <div class="card">
+      <div class="letter">C</div>
+      <h3>Context</h3>
+      <p>The circumstances in which something does or doesn't work: who's involved, what setting, what conditions.</p>
+    </div>
+    <div class="card">
+      <div class="letter">M</div>
+      <h3>Mechanism</h3>
+      <p>The underlying process that makes something work: why people start to think, feel, or act differently.</p>
+    </div>
+    <div class="card">
+      <div class="letter">O</div>
+      <h3>Outcome</h3>
+      <p>The result that follows &mdash; intended or not, positive or negative.</p>
+    </div>
+  </div>
+
+  <p class="tiers-note">Every CMO exists on two levels: detailed sub-findings and the overarching programme theories built up from them &mdash; always with a direct link back to the source article. When you search, you decide whether Context, Mechanism, or Outcome should weigh most heavily.</p>
+
+  <form id="landingForm">
+    <textarea id="landingQuery" rows="3" placeholder="Ask a question or describe a situation, e.g. &ldquo;how do you build trust between healthcare professionals?&rdquo;"></textarea>
+    <div>
+      <button type="submit">Search &rarr;</button>
+    </div>
+  </form>
+  <div id="stats-line"></div>
+</div>
+
+<div id="app">
+  <div class="app-header"><a href="#" id="backLink">&larr; CMO Search</a></div>
+  <div class="panel">
+    <div class="query-row">
+      <input type="text" id="query" placeholder="What are you looking for?">
+      <button id="searchBtn">Search</button>
+    </div>
+    <div class="pref-label">What matters most to you?</div>
+    <div class="weights">
+      <div class="weight-field">
+        <label for="wc">Context</label>
+        <input type="range" id="wc" min="0" max="1" step="0.05" value="0.33">
+        <span class="val" id="wc-val">0.33</span>
+      </div>
+      <div class="weight-field">
+        <label for="wm">Mechanism</label>
+        <input type="range" id="wm" min="0" max="1" step="0.05" value="0.33">
+        <span class="val" id="wm-val">0.33</span>
+      </div>
+      <div class="weight-field">
+        <label for="wo">Outcome</label>
+        <input type="range" id="wo" min="0" max="1" step="0.05" value="0.34">
+        <span class="val" id="wo-val">0.34</span>
+      </div>
+    </div>
+    <div class="pref-label" style="margin-top:16px;">Number of results</div>
+    <div class="weights">
+      <div class="weight-field">
+        <label for="topk">Results</label>
+        <input type="range" id="topk" min="1" max="50" step="1" value="10">
+        <span class="val" id="topk-val">10</span>
+      </div>
+    </div>
+  </div>
+  <div id="results"></div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const STOPWORDS = new Set([
+  'the','and','for','with','that','this','from','into','than','then','also','when','what','where','which',
+  'who','whom','have','has','had','not','but','are','was','were','will','would','could','should','through',
+  'more','very','just','only','such','their','them','they','there','these','those','been','being','about',
+  'after','before','between','during','under','over','again','further','once','here','your','you','its','it',
+  'as','at','by','is','to','of','on','or','an','a',
+  'van','het','een','de','en','op','in','met','door','naar','bij','als','dan','dat','deze','die','wat','hoe',
+  'waar','meer','minder','dus','toch','nog','wel','niet','ook','voor','aan','uit','om','te','je','zijn',
+  'worden','werd','is','bent','ben'
+]);
+
+function bindSlider(id, format) {
+  const slider = $(id), label = $(id + '-val');
+  slider.addEventListener('input', () => label.textContent = format(slider.value));
+}
+['wc', 'wm', 'wo'].forEach(id => bindSlider(id, v => parseFloat(v).toFixed(2)));
+bindSlider('topk', v => v);
+
+function tierLabel(tier) {
+  return { detailed: 'detailed CMO', programme_theory: 'programme theory', only: 'CMO' }[tier] || tier;
+}
+
+function escapeHtml(s) {
+  return (s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function escapeRegExp(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function queryWords(q) {
+  return [...new Set(
+    q.toLowerCase().match(/[a-z0-9à-ÿ]+/g) || []
+  )].filter(w => w.length >= 3 && !STOPWORDS.has(w));
+}
+
+// Escapes the text for safe HTML, then wraps literal query-word matches in <mark>.
+// This is a simple word-match highlight, separate from (and not the same as) the
+// semantic embedding match that actually produced the ranking.
+function highlight(text, words) {
+  const escaped = escapeHtml(text);
+  if (!words.length) return escaped;
+  const re = new RegExp('\\b(' + words.map(escapeRegExp).join('|') + ')\\b', 'gi');
+  return escaped.replace(re, '<mark>$1</mark>');
+}
+
+async function loadStats() {
+  try {
+    const resp = await fetch('/api/stats');
+    const data = await resp.json();
+    $('stats-line').textContent = `Currently searching ${data.n_cmos} CMOs from ${data.n_articles} articles.`;
+  } catch (e) { /* stats are a nice-to-have, fail silently */ }
+}
+
+function showApp(query) {
+  $('landing').style.display = 'none';
+  $('app').style.display = 'block';
+  $('query').value = query;
+  runSearch();
+}
+
+function showLanding() {
+  $('app').style.display = 'none';
+  $('landing').style.display = 'block';
+  $('results').innerHTML = '';
+}
+
+async function runSearch() {
+  const q = $('query').value.trim();
+  if (!q) return;
+  const words = queryWords(q);
+  const wc = $('wc').value, wm = $('wm').value, wo = $('wo').value, topK = $('topk').value;
+  const resultsEl = $('results');
+  resultsEl.innerHTML = '<div class="loading">Searching...</div>';
+  try {
+    const resp = await fetch(`/api/search?q=${encodeURIComponent(q)}&wc=${wc}&wm=${wm}&wo=${wo}&top_k=${topK}`);
+    const data = await resp.json();
+    if (data.error) { resultsEl.innerHTML = `<div class="empty">${escapeHtml(data.error)}</div>`; return; }
+    if (!data.results.length) { resultsEl.innerHTML = '<div class="empty">No results.</div>'; return; }
+    resultsEl.innerHTML = data.results.map(r => renderHit(r, words)).join('');
+  } catch (e) {
+    resultsEl.innerHTML = `<div class="empty">Error: ${escapeHtml(String(e))}</div>`;
+  }
+}
+
+function renderHit(r, words) {
+  return `
+    <div class="hit">
+      <div class="hit-top">
+        <p class="hit-label">${escapeHtml(r.label || '(no label)')}</p>
+        <span class="tier-badge tier-${r.tier}">${tierLabel(r.tier)}</span>
+      </div>
+      <div class="cmo-lines">
+        <div><b>C</b> &nbsp;${highlight(r.context, words)}</div>
+        <div><b>M</b> &nbsp;${highlight(r.mechanism, words)}</div>
+        <div><b>O</b> &nbsp;${highlight(r.outcome, words)}</div>
+      </div>
+      <div class="provenance">
+        ${escapeHtml(r.title || '(no title)')}
+        ${r.doi ? ` &middot; DOI: ${escapeHtml(r.doi)}` : ''}
+        ${r.source_url ? ` &middot; <a href="${escapeHtml(r.source_url)}" target="_blank" rel="noopener">source</a>` : ''}
+      </div>
+    </div>
+  `;
+}
+
+$('landingForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const q = $('landingQuery').value.trim();
+  if (q) showApp(q);
+});
+$('landingQuery').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('landingForm').requestSubmit(); }
+});
+$('backLink').addEventListener('click', (e) => { e.preventDefault(); showLanding(); });
+$('searchBtn').addEventListener('click', runSearch);
+$('query').addEventListener('keydown', (e) => { if (e.key === 'Enter') runSearch(); });
+
+loadStats();
+</script>
+</body>
+</html>

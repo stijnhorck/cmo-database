@@ -1,0 +1,27 @@
+# This repo exists to deploy the CMO search webapp, not to version-control
+# the whole research project (PDFs, extraction corpus, literature-search
+# exports, batch working folders). Deny-by-default, then explicitly allow
+# only what the webapp needs to run.
+
+/*
+!/.gitignore
+!/cmo_extraction/
+
+/cmo_extraction/*
+!/cmo_extraction/webapp/
+!/cmo_extraction/scripts/
+!/cmo_extraction/README*
+
+/cmo_extraction/scripts/*
+!/cmo_extraction/scripts/search.py
+!/cmo_extraction/scripts/anthropic_batch_instructions.py
+
+# never commit secrets, even if a future rule above would otherwise allow it
+.claude/settings.local.json
+**/settings.local.json
+
+# python / OS cruft
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

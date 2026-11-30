@@ -1,0 +1,5 @@
+Flask==3.1.1
+Flask-Limiter==4.1.1
+gunicorn==27.0.1
+numpy==2.5.1
+openai==2.45.0
