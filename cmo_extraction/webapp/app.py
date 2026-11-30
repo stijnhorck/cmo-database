@@ -10,13 +10,18 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
-from search import DB_PATH, search  # noqa: E402
+from search import DB_PATH, _load_cache, search  # noqa: E402
 
 from flask import Flask, jsonify, render_template, request
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 
 app = Flask(__name__)
+
+# Load the embeddings cache once at process startup (module import time),
+# not on the first visitor's request -- avoids the first search after a
+# cold start timing out while it builds the cache.
+_load_cache()
 
 # Rate limiting: a search costs a (tiny) real OpenAI API call, so this is the
 # safety net against someone hammering the endpoint and running up the bill,

@@ -18,4 +18,8 @@ else
   echo "Database already present, skipping download."
 fi
 
-exec gunicorn --chdir cmo_extraction/webapp app:app
+# --timeout 120: gunicorn's default 30s was too tight for loading the
+# embeddings cache into memory on a slow instance; this is startup/cache-load
+# margin, not an expected per-request time (actual searches are now a single
+# vectorised matrix multiply, effectively instant once the cache is loaded).
+exec gunicorn --chdir cmo_extraction/webapp --timeout 120 app:app
