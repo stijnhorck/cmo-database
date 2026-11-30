@@ -11,6 +11,10 @@
 !/cmo_extraction/webapp/
 !/cmo_extraction/scripts/
 !/cmo_extraction/README*
+!/cmo_extraction/db/
+
+/cmo_extraction/db/*
+!/cmo_extraction/db/.gitkeep
 
 /cmo_extraction/scripts/*
 !/cmo_extraction/scripts/search.py

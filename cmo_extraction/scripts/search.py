@@ -20,10 +20,12 @@ CMO_WEIGHT = 0.5
 
 
 def load_api_key() -> str:
-    """Prefer a real environment variable (set by the hosting platform in
+    """Prefer CMO_SEARCH_OPENAI_KEY (set by the hosting platform in
     production); fall back to the local-dev settings file so nothing changes
-    for local use."""
-    env_key = os.environ.get("OPENAI_API_KEY")
+    for local use. Deliberately NOT named plain OPENAI_API_KEY: a stale
+    OS-level env var under that name has repeatedly shadowed the real key on
+    this machine (see project history) -- a distinct name sidesteps it."""
+    env_key = os.environ.get("CMO_SEARCH_OPENAI_KEY")
     if env_key:
         return env_key
     data = json.loads(SETTINGS_PATH.read_text(encoding="utf-8"))
