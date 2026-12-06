@@ -96,19 +96,44 @@
     margin: 0 auto 36px;
   }
 
-  #landingForm textarea {
-    width: 100%;
-    min-height: 100px;
+  .use-cases {
+    text-align: left;
+    background: var(--sage-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
     padding: 20px 22px;
-    font-size: 17px;
+    margin: 0 auto 36px;
+    max-width: 580px;
+  }
+  .use-cases h2 { font-size: 14px; margin: 0 0 12px; color: var(--sage); }
+  .use-cases ul { margin: 0; padding: 0; list-style: none; }
+  .use-cases li { font-size: 13.5px; line-height: 1.55; color: var(--text); margin-bottom: 10px; }
+  .use-cases li:last-child { margin-bottom: 0; }
+  .use-cases b { color: var(--accent-dark); }
+
+  .cmo-fields { display: flex; flex-direction: column; gap: 10px; }
+  .cmo-field { display: flex; flex-direction: column; gap: 4px; text-align: left; }
+  .cmo-field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .cmo-field label .letter-inline {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 18px; height: 18px; border-radius: 50%; background: var(--sage-bg);
+    color: var(--sage); font-weight: 700; font-size: 11px; margin-right: 6px;
+  }
+
+  #landingForm { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; padding: 20px 22px; box-shadow: var(--shadow); }
+  #landingForm .cmo-fields { gap: 14px; }
+  #landingForm textarea, textarea.cmo-input {
+    width: 100%;
+    min-height: 56px;
+    padding: 12px 14px;
+    font-size: 15px;
     font-family: inherit;
     border: 1px solid var(--border);
-    border-radius: 16px;
+    border-radius: 10px;
     background: #fffdfa;
-    box-shadow: var(--shadow);
     resize: none;
   }
-  #landingForm textarea:focus { outline: none; border-color: var(--accent); }
+  #landingForm textarea:focus, textarea.cmo-input:focus { outline: none; border-color: var(--accent); }
   #landingForm button {
     margin-top: 14px;
     padding: 14px 32px;
@@ -123,16 +148,33 @@
   }
   #landingForm button:hover { background: var(--accent-dark); }
   #stats-line { margin-top: 16px; font-size: 12.5px; color: var(--muted); }
+  .feedback-link {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 12.5px;
+    color: var(--sage);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .feedback-link:hover { text-decoration: underline; }
 
   /* ---------- App (results) view ---------- */
   #app { display: none; }
-  .app-header { max-width: 760px; margin: 0 auto; padding: 24px 24px 0; }
+  .app-header {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 24px 24px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
   .app-header a {
     font-size: 14px;
     font-weight: 600;
     text-decoration: none;
   }
   .app-header a:hover { text-decoration: underline; }
+  .app-header .feedback-link { margin-top: 0; font-size: 13px; }
 
   .panel {
     max-width: 760px;
@@ -143,7 +185,9 @@
     padding: 20px 22px;
     box-shadow: var(--shadow);
   }
-  .query-row { display: flex; gap: 10px; margin-bottom: 18px; }
+  .query-row { display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px; }
+  .query-row .cmo-fields { flex: 1; }
+  .query-row .search-btn-row { display: flex; justify-content: flex-end; }
   input[type=text] {
     flex: 1;
     padding: 13px 16px;
@@ -199,6 +243,8 @@
   .provenance { font-size: 12.5px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 12px; margin-top: 4px; }
   .provenance a { font-weight: 600; text-decoration: none; }
   .provenance a:hover { text-decoration: underline; }
+  .provenance .article-title { font-weight: 600; color: var(--text); }
+  .provenance .article-description { margin-top: 3px; }
 
   .empty, .loading { text-align: center; color: var(--muted); padding: 40px 0; font-size: 14px; }
 
@@ -234,23 +280,66 @@
 
   <p class="tiers-note">Every CMO exists on two levels: detailed sub-findings and the overarching programme theories built up from them &mdash; always with a direct link back to the source article. When you search, you decide whether Context, Mechanism, or Outcome should weigh most heavily.</p>
 
+  <div class="use-cases">
+    <h2>What can you use this for?</h2>
+    <ul>
+      <li><b>Check a CMO.</b> Find out whether an article has already investigated this context-mechanism-outcome combination before you repeat the work.</li>
+      <li><b>Refine a CMO.</b> Get notified of similar CMOs in the literature, so you can make your own sharper and better grounded.</li>
+      <li><b>Build a Theory of Change.</b> For each link you want to include, see which CMOs have already been investigated and use that evidence to ground it.</li>
+    </ul>
+  </div>
+
   <form id="landingForm">
-    <textarea id="landingQuery" rows="3" placeholder="Ask a question or describe a situation, e.g. &ldquo;how do you build trust between healthcare professionals?&rdquo;"></textarea>
-    <div>
+    <div class="cmo-fields">
+      <div class="cmo-field">
+        <label for="landingC"><span class="letter-inline">C</span>Context</label>
+        <textarea id="landingC" class="cmo-input" rows="2" placeholder="The circumstances: who's involved, what setting, what conditions"></textarea>
+      </div>
+      <div class="cmo-field">
+        <label for="landingM"><span class="letter-inline">M</span>Mechanism</label>
+        <textarea id="landingM" class="cmo-input" rows="2" placeholder="The underlying process: why people start to think, feel, or act differently"></textarea>
+      </div>
+      <div class="cmo-field">
+        <label for="landingO"><span class="letter-inline">O</span>Outcome</label>
+        <textarea id="landingO" class="cmo-input" rows="2" placeholder="The result that follows"></textarea>
+      </div>
+    </div>
+    <div style="margin-top: 14px;">
       <button type="submit">Search &rarr;</button>
     </div>
   </form>
   <div id="stats-line"></div>
+  <div>
+    <a class="feedback-link" href="https://docs.google.com/forms/d/e/1FAIpQLSc9X7Id42PUQ18TEdJfbgMPa-ItqxvKaN0MLSJ5oif7cBiiww/viewform" target="_blank" rel="noopener">Found something odd, or got a wishlist? Tell us &rarr;</a>
+  </div>
 </div>
 
 <div id="app">
-  <div class="app-header"><a href="#" id="backLink">&larr; CMO Search</a></div>
+  <div class="app-header">
+    <a href="#" id="backLink">&larr; CMO Search</a>
+    <a class="feedback-link" href="https://docs.google.com/forms/d/e/1FAIpQLSc9X7Id42PUQ18TEdJfbgMPa-ItqxvKaN0MLSJ5oif7cBiiww/viewform" target="_blank" rel="noopener">Give feedback &rarr;</a>
+  </div>
   <div class="panel">
     <div class="query-row">
-      <input type="text" id="query" placeholder="What are you looking for?">
-      <button id="searchBtn">Search</button>
+      <div class="cmo-fields">
+        <div class="cmo-field">
+          <label for="qc"><span class="letter-inline">C</span>Context</label>
+          <textarea id="qc" class="cmo-input" rows="2"></textarea>
+        </div>
+        <div class="cmo-field">
+          <label for="qm"><span class="letter-inline">M</span>Mechanism</label>
+          <textarea id="qm" class="cmo-input" rows="2"></textarea>
+        </div>
+        <div class="cmo-field">
+          <label for="qo"><span class="letter-inline">O</span>Outcome</label>
+          <textarea id="qo" class="cmo-input" rows="2"></textarea>
+        </div>
+      </div>
+      <div class="search-btn-row">
+        <button id="searchBtn">Search</button>
+      </div>
     </div>
-    <div class="pref-label">What matters most to you?</div>
+    <div class="pref-label">What matters most to you? (how the 70% outside the overall-CMO match is split)</div>
     <div class="weights">
       <div class="weight-field">
         <label for="wc">Context</label>
@@ -336,10 +425,12 @@ async function loadStats() {
   } catch (e) { /* stats are a nice-to-have, fail silently */ }
 }
 
-function showApp(query) {
+function showApp(c, m, o) {
   $('landing').style.display = 'none';
   $('app').style.display = 'block';
-  $('query').value = query;
+  $('qc').value = c;
+  $('qm').value = m;
+  $('qo').value = o;
   runSearch();
 }
 
@@ -350,14 +441,17 @@ function showLanding() {
 }
 
 async function runSearch() {
-  const q = $('query').value.trim();
-  if (!q) return;
-  const words = queryWords(q);
-  const wc = $('wc').value, wm = $('wm').value, wo = $('wo').value, topK = $('topk').value;
+  const qc = $('qc').value.trim(), qm = $('qm').value.trim(), qo = $('qo').value.trim();
   const resultsEl = $('results');
+  if (!qc || !qm || !qo) {
+    resultsEl.innerHTML = '<div class="empty">Please fill in Context, Mechanism and Outcome.</div>';
+    return;
+  }
+  const words = queryWords(`${qc} ${qm} ${qo}`);
+  const wc = $('wc').value, wm = $('wm').value, wo = $('wo').value, topK = $('topk').value;
   resultsEl.innerHTML = '<div class="loading">Searching...</div>';
   try {
-    const resp = await fetch(`/api/search?q=${encodeURIComponent(q)}&wc=${wc}&wm=${wm}&wo=${wo}&top_k=${topK}`);
+    const resp = await fetch(`/api/search?qc=${encodeURIComponent(qc)}&qm=${encodeURIComponent(qm)}&qo=${encodeURIComponent(qo)}&wc=${wc}&wm=${wm}&wo=${wo}&top_k=${topK}`);
     const data = await resp.json();
     if (data.error) { resultsEl.innerHTML = `<div class="empty">${escapeHtml(data.error)}</div>`; return; }
     if (!data.results.length) { resultsEl.innerHTML = '<div class="empty">No results.</div>'; return; }
@@ -371,7 +465,7 @@ function renderHit(r, words) {
   return `
     <div class="hit">
       <div class="hit-top">
-        <p class="hit-label">${escapeHtml(r.label || '(no label)')}</p>
+        <p class="hit-label">${escapeHtml(r.display_title || r.label || '(no title)')}</p>
         <span class="tier-badge tier-${r.tier}">${tierLabel(r.tier)}</span>
       </div>
       <div class="cmo-lines">
@@ -380,8 +474,9 @@ function renderHit(r, words) {
         <div><b>O</b> &nbsp;${highlight(r.outcome, words)}</div>
       </div>
       <div class="provenance">
-        ${escapeHtml(r.title || '(no title)')}
-        ${r.doi ? ` &middot; DOI: ${escapeHtml(r.doi)}` : ''}
+        <div class="article-title">${escapeHtml(r.title || '(no title)')}</div>
+        ${r.article_description ? `<div class="article-description">${escapeHtml(r.article_description)}</div>` : ''}
+        ${r.doi ? `DOI: ${escapeHtml(r.doi)}` : ''}
         ${r.source_url ? ` &middot; <a href="${escapeHtml(r.source_url)}" target="_blank" rel="noopener">source</a>` : ''}
       </div>
     </div>
@@ -390,15 +485,11 @@ function renderHit(r, words) {
 
 $('landingForm').addEventListener('submit', (e) => {
   e.preventDefault();
-  const q = $('landingQuery').value.trim();
-  if (q) showApp(q);
-});
-$('landingQuery').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('landingForm').requestSubmit(); }
+  const c = $('landingC').value.trim(), m = $('landingM').value.trim(), o = $('landingO').value.trim();
+  if (c && m && o) showApp(c, m, o);
 });
 $('backLink').addEventListener('click', (e) => { e.preventDefault(); showLanding(); });
 $('searchBtn').addEventListener('click', runSearch);
-$('query').addEventListener('keydown', (e) => { if (e.key === 'Enter') runSearch(); });
 
 loadStats();
 </script>

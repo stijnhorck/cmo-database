@@ -46,14 +46,16 @@ def api_stats():
 @app.route("/api/search")
 @limiter.limit("15 per minute")
 def api_search():
-    query = request.args.get("q", "").strip()
-    if not query:
-        return jsonify({"error": "empty query"}), 400
+    context_q = request.args.get("qc", "").strip()
+    mechanism_q = request.args.get("qm", "").strip()
+    outcome_q = request.args.get("qo", "").strip()
+    if not (context_q and mechanism_q and outcome_q):
+        return jsonify({"error": "context, mechanism and outcome are all required"}), 400
     w_c = float(request.args.get("wc", 1))
     w_m = float(request.args.get("wm", 1))
     w_o = float(request.args.get("wo", 1))
     top_k = max(1, min(50, int(request.args.get("top_k", 10))))
-    results = search(query, w_c, w_m, w_o, top_k=top_k)
+    results = search(context_q, mechanism_q, outcome_q, w_c, w_m, w_o, top_k=top_k)
     return jsonify({"results": results})
 
 

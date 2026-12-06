@@ -1,8 +1,11 @@
 """Weighted CMO search, per the agreed design:
-  score = 0.5 * sim(query, CMO) + 0.5 * (w_c*sim(query,C) + w_m*sim(query,M) + w_o*sim(query,O))
-with w_c + w_m + w_o normalised to 1 regardless of what's passed in.
-One query embedding is computed and compared against all 4 stored vectors
-per CMO (same embedding space), so no repeated query-embedding calls.
+  score = 0.3 * sim(C+M+O, CMO) + 0.7 * (w_c*sim(C,C) + w_m*sim(M,M) + w_o*sim(O,O))
+with w_c + w_m + w_o normalised to 1 regardless of what's passed in. The user
+supplies Context, Mechanism and Outcome as three separate query fields: the
+0.3 term compares their combination against the stored CMO's full text (the
+"is this already out there" / "is this similar to mine" check), the 0.7 term
+compares each field against its own stored field specifically. Four
+embeddings (combined + C + M + O) are fetched in a single OpenAI call.
 
 Performance note: all CMOs/embeddings are loaded ONCE per process (module-
 level cache) into a handful of big numpy matrices, pre-normalised so a
@@ -23,7 +26,7 @@ from openai import OpenAI
 DB_PATH = Path(__file__).resolve().parent.parent / "db" / "cmo_store.sqlite"
 SETTINGS_PATH = Path(__file__).resolve().parent.parent.parent / ".claude" / "settings.local.json"
 MODEL = "text-embedding-3-small"
-CMO_WEIGHT = 0.5
+CMO_WEIGHT = 0.3
 FIELDS = ("cmo", "context", "mechanism", "outcome")
 
 _cache: dict | None = None
@@ -56,8 +59,8 @@ def _load_cache() -> dict:
     conn = sqlite3.connect(DB_PATH)
     cur = conn.cursor()
     rows = cur.execute(
-        "SELECT c.cmo_id, c.article_key, c.tier, c.label, c.context, c.mechanism, c.outcome, "
-        "a.title, a.doi, a.source_url "
+        "SELECT c.cmo_id, c.article_key, c.tier, c.label, c.display_title, c.context, c.mechanism, c.outcome, "
+        "a.title, a.doi, a.source_url, a.short_description "
         "FROM cmos c JOIN articles a ON a.article_key = c.article_key"
     ).fetchall()
 
@@ -84,31 +87,41 @@ def _load_cache() -> dict:
         mats[f] = _normalise_rows(mats[f])
 
     _cache = {
-        "meta": rows,  # (cmo_id, article_key, tier, label, context, mechanism, outcome, title, doi, source_url)
+        "meta": rows,  # (cmo_id, article_key, tier, label, display_title, context, mechanism, outcome, title, doi, source_url, short_description)
         "mats": mats,
     }
     return _cache
 
 
-def search(query: str, w_c: float, w_m: float, w_o: float, top_k: int = 5) -> list[dict]:
+def search(context_q: str, mechanism_q: str, outcome_q: str, w_c: float, w_m: float, w_o: float, top_k: int = 5) -> list[dict]:
     total = w_c + w_m + w_o
     w_c, w_m, w_o = w_c / total, w_m / total, w_o / total
 
+    # Same "Context: ... | Mechanism: ... | Outcome: ..." shape used when the
+    # stored cmo_text was embedded (see insert_batch.py's cmo_text()), so the
+    # combined query lands in the same part of embedding space as a CMO
+    # that genuinely matches on all three parts together.
+    combined_q = f"Context: {context_q} | Mechanism: {mechanism_q} | Outcome: {outcome_q}"
+
     client = OpenAI(api_key=load_api_key())
-    q_vec = np.array(client.embeddings.create(model=MODEL, input=[query]).data[0].embedding, dtype="float32")
-    q_vec = q_vec / (np.linalg.norm(q_vec) or 1.0)
-    # Cast down to float16 to match the cached matrices -- mixing float32
-    # into a float16 @ dot-product would make numpy upcast the WHOLE cached
-    # matrix to float32 for the operation, briefly doubling memory again.
-    q_vec = q_vec.astype("float16")
+    # One call, four inputs: cheaper and faster than four separate round trips.
+    embeddings = client.embeddings.create(model=MODEL, input=[combined_q, context_q, mechanism_q, outcome_q]).data
+    q_vecs = {}
+    for name, item in zip(("cmo", "context", "mechanism", "outcome"), embeddings):
+        v = np.array(item.embedding, dtype="float32")
+        v = v / (np.linalg.norm(v) or 1.0)
+        # Cast down to float16 to match the cached matrices -- mixing float32
+        # into a float16 @ dot-product would make numpy upcast the WHOLE
+        # cached matrix to float32 for the operation, doubling memory again.
+        q_vecs[name] = v.astype("float16")
 
     cache = _load_cache()
     mats = cache["mats"]
 
-    sim_cmo = (mats["cmo"] @ q_vec).astype("float32")
-    sim_c = (mats["context"] @ q_vec).astype("float32")
-    sim_m = (mats["mechanism"] @ q_vec).astype("float32")
-    sim_o = (mats["outcome"] @ q_vec).astype("float32")
+    sim_cmo = (mats["cmo"] @ q_vecs["cmo"]).astype("float32")
+    sim_c = (mats["context"] @ q_vecs["context"]).astype("float32")
+    sim_m = (mats["mechanism"] @ q_vecs["mechanism"]).astype("float32")
+    sim_o = (mats["outcome"] @ q_vecs["outcome"]).astype("float32")
 
     term_cmo = CMO_WEIGHT * sim_cmo
     term_c = (1 - CMO_WEIGHT) * w_c * sim_c
@@ -135,31 +148,41 @@ def search(query: str, w_c: float, w_m: float, w_o: float, top_k: int = 5) -> li
     meta = cache["meta"]
     results = []
     for i in top_idx:
-        cmo_id, article_key, tier, label, context, mechanism, outcome, title, doi, source_url = meta[i]
+        cmo_id, article_key, tier, label, display_title, context, mechanism, outcome, title, doi, source_url, short_description = meta[i]
         results.append({
             "score": float(score[i]), "sim_cmo": float(sim_cmo[i]), "sim_c": float(sim_c[i]),
             "sim_m": float(sim_m[i]), "sim_o": float(sim_o[i]),
             "pct_cmo": float(pct_cmo[i]), "pct_c": float(pct_c[i]), "pct_m": float(pct_m[i]), "pct_o": float(pct_o[i]),
             "cmo_id": cmo_id, "article_key": article_key, "tier": tier, "label": label,
+            # display_title/short_description are LLM-generated (see
+            # generate_display_titles.py / generate_article_descriptions.py);
+            # fall back to the raw label/full title if generation hasn't
+            # reached this row yet, so the UI never shows a blank heading.
+            "display_title": display_title or label,
             "context": context, "mechanism": mechanism, "outcome": outcome,
             "title": title, "doi": doi, "source_url": source_url,
+            "article_description": short_description,
         })
     return results
 
 
 if __name__ == "__main__":
     import sys
-    query = sys.argv[1] if len(sys.argv) > 1 else "lack of trust undermines a working relationship"
-    w_c, w_m, w_o = (float(x) for x in sys.argv[2:5]) if len(sys.argv) > 4 else (1 / 3, 1 / 3, 1 / 3)
+    # python search.py "<context>" "<mechanism>" "<outcome>" [wc wm wo]
+    context_q = sys.argv[1] if len(sys.argv) > 1 else "a lack of trust between professionals"
+    mechanism_q = sys.argv[2] if len(sys.argv) > 2 else "undermines a working relationship"
+    outcome_q = sys.argv[3] if len(sys.argv) > 3 else "poor collaboration"
+    w_c, w_m, w_o = (float(x) for x in sys.argv[4:7]) if len(sys.argv) > 6 else (1 / 3, 1 / 3, 1 / 3)
 
-    print(f"Query: {query!r}  weights (C,M,O)=({w_c:.2f},{w_m:.2f},{w_o:.2f})\n")
-    for i, r in enumerate(search(query, w_c, w_m, w_o), 1):
+    print(f"C={context_q!r}  M={mechanism_q!r}  O={outcome_q!r}  weights (C,M,O)=({w_c:.2f},{w_m:.2f},{w_o:.2f})\n")
+    for i, r in enumerate(search(context_q, mechanism_q, outcome_q, w_c, w_m, w_o), 1):
         print(f"#{i} score={r['score']:.3f}  tier={r['tier']}")
         print(f"    bijdrage aan score -- CMO {r['pct_cmo']:.0f}% | C {r['pct_c']:.0f}% | M {r['pct_m']:.0f}% | O {r['pct_o']:.0f}%")
         print(f"    ruwe similarity    -- cmo={r['sim_cmo']:.3f} c={r['sim_c']:.3f} m={r['sim_m']:.3f} o={r['sim_o']:.3f}")
-        print(f"    {r['label']}")
+        print(f"    {r['display_title']}  (raw label: {r['label']})")
         print(f"    C: {r['context'][:100]}")
         print(f"    M: {r['mechanism'][:100]}")
         print(f"    O: {r['outcome'][:100]}")
         print(f"    -- {r['title'][:70]}  DOI: {r['doi']}  {r['source_url']}")
+        print(f"       {r['article_description']}")
         print()
