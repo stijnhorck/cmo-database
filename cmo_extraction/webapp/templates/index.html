@@ -59,41 +59,40 @@
     max-width: 580px;
   }
 
-  .cmo-explainer {
-    display: flex;
-    gap: 16px;
-    margin-bottom: 36px;
-    text-align: left;
-  }
-  .cmo-explainer .card {
-    flex: 1;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 18px 18px 20px;
-    box-shadow: var(--shadow);
-  }
-  .cmo-explainer .letter {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 30px; height: 30px;
-    border-radius: 50%;
+  .feedback-btn {
+    display: inline-block;
+    padding: 9px 20px;
+    border-radius: 999px;
     background: var(--sage-bg);
     color: var(--sage);
     font-weight: 700;
-    font-size: 14px;
-    margin-bottom: 10px;
+    font-size: 13px;
+    text-decoration: none;
+    border: 1px solid var(--sage);
+    transition: background 0.15s ease, color 0.15s ease;
+    white-space: nowrap;
   }
-  .cmo-explainer .card h3 { font-size: 14px; margin: 0 0 6px; color: var(--text); }
-  .cmo-explainer .card p { font-size: 13px; line-height: 1.5; color: var(--muted); margin: 0; }
+  .feedback-btn:hover { background: var(--sage); color: #fff; }
 
-  .tiers-note {
-    font-size: 13.5px;
-    line-height: 1.6;
-    color: var(--muted);
-    max-width: 580px;
-    margin: 0 auto 36px;
+  /* ---------- Page shell: left (feedback) / center (app) / right (reserved) ---------- */
+  .page-grid {
+    display: grid;
+    grid-template-columns: minmax(120px, 1fr) minmax(0, 760px) minmax(120px, 1fr);
+    gap: 24px;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 20px;
+    align-items: stretch;
+  }
+  .col-left, .col-right { min-width: 0; }
+  .col-center { min-width: 0; }
+  .feedback-sticky { position: sticky; top: 28px; text-align: left; padding-top: 64px; }
+  .feedback-sticky p { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+
+  @media (max-width: 980px) {
+    .page-grid { grid-template-columns: 1fr; }
+    .col-right { display: none; }
+    .feedback-sticky { position: static; padding-top: 24px; text-align: center; }
   }
 
   .use-cases {
@@ -147,26 +146,11 @@
     transition: background 0.15s ease;
   }
   #landingForm button:hover { background: var(--accent-dark); }
-  #stats-line { margin-top: 16px; font-size: 12.5px; color: var(--muted); }
-  .feedback-link {
-    display: inline-block;
-    margin-top: 10px;
-    font-size: 12.5px;
-    color: var(--sage);
-    text-decoration: none;
-    font-weight: 600;
-  }
-  .feedback-link:hover { text-decoration: underline; }
 
   /* ---------- App (results) view ---------- */
   #app { display: none; }
   .app-header {
-    max-width: 760px;
-    margin: 0 auto;
-    padding: 24px 24px 0;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+    padding: 24px 0 0;
   }
   .app-header a {
     font-size: 14px;
@@ -174,7 +158,6 @@
     text-decoration: none;
   }
   .app-header a:hover { text-decoration: underline; }
-  .app-header .feedback-link { margin-top: 0; font-size: 13px; }
 
   .panel {
     max-width: 760px;
@@ -217,6 +200,10 @@
   .weight-field input[type=range] { width: 140px; accent-color: var(--accent); }
   .weight-field .val { width: 30px; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; }
 
+  .tier-filter { display: flex; gap: 16px; flex-wrap: wrap; }
+  .tier-filter label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); cursor: pointer; }
+  .tier-filter input[type=checkbox] { accent-color: var(--accent); }
+
   #results { max-width: 760px; margin: 0 auto 60px; }
   .hit {
     background: var(--panel);
@@ -247,38 +234,24 @@
   .provenance .article-description { margin-top: 3px; }
 
   .empty, .loading { text-align: center; color: var(--muted); padding: 40px 0; font-size: 14px; }
-
-  @media (max-width: 640px) {
-    .cmo-explainer { flex-direction: column; }
-  }
 </style>
 </head>
 <body>
 
+<div class="page-grid">
+<aside class="col-left">
+  <div class="feedback-sticky">
+    <p>We'd love to hear about your experience and any ideas for improvement.</p>
+    <a class="feedback-btn" href="https://docs.google.com/forms/d/e/1FAIpQLSc9X7Id42PUQ18TEdJfbgMPa-ItqxvKaN0MLSJ5oif7cBiiww/viewform" target="_blank" rel="noopener">Tell us your experience!</a>
+  </div>
+</aside>
+<main class="col-center">
+
 <div id="landing">
   <span class="eyebrow">CMO Database &middot; Realist Research</span>
-  <h1>Find the mechanism behind what works.</h1>
-  <p class="lead">This database collects findings from realist reviews and realist evaluations: academic literature that shows not just what works, but for whom, under what circumstances, and why.</p>
+  <h1>Find the mechanisms behind what works &mdash; for whom, when, where and why.</h1>
 
-  <div class="cmo-explainer">
-    <div class="card">
-      <div class="letter">C</div>
-      <h3>Context</h3>
-      <p>The circumstances in which something does or doesn't work: who's involved, what setting, what conditions.</p>
-    </div>
-    <div class="card">
-      <div class="letter">M</div>
-      <h3>Mechanism</h3>
-      <p>The underlying process that makes something work: why people start to think, feel, or act differently.</p>
-    </div>
-    <div class="card">
-      <div class="letter">O</div>
-      <h3>Outcome</h3>
-      <p>The result that follows &mdash; intended or not, positive or negative.</p>
-    </div>
-  </div>
-
-  <p class="tiers-note">Every CMO exists on two levels: detailed sub-findings and the overarching programme theories built up from them &mdash; always with a direct link back to the source article. When you search, you decide whether Context, Mechanism, or Outcome should weigh most heavily.</p>
+  <p class="lead">This database collects findings from realist reviews and evaluations found through a semi-automated literature search and AI-assisted extraction, checked by the research team. A small margin of error remains &mdash; always verify a finding against its source before relying on it. <span id="stats-line"></span></p>
 
   <div class="use-cases">
     <h2>What can you use this for?</h2>
@@ -308,16 +281,11 @@
       <button type="submit">Search &rarr;</button>
     </div>
   </form>
-  <div id="stats-line"></div>
-  <div>
-    <a class="feedback-link" href="https://docs.google.com/forms/d/e/1FAIpQLSc9X7Id42PUQ18TEdJfbgMPa-ItqxvKaN0MLSJ5oif7cBiiww/viewform" target="_blank" rel="noopener">Found something odd, or got a wishlist? Tell us &rarr;</a>
-  </div>
 </div>
 
 <div id="app">
   <div class="app-header">
     <a href="#" id="backLink">&larr; CMO Search</a>
-    <a class="feedback-link" href="https://docs.google.com/forms/d/e/1FAIpQLSc9X7Id42PUQ18TEdJfbgMPa-ItqxvKaN0MLSJ5oif7cBiiww/viewform" target="_blank" rel="noopener">Give feedback &rarr;</a>
   </div>
   <div class="panel">
     <div class="query-row">
@@ -365,8 +333,18 @@
         <span class="val" id="topk-val">10</span>
       </div>
     </div>
+    <div class="pref-label" style="margin-top:16px;">Which kind of CMO?</div>
+    <div class="tier-filter">
+      <label><input type="checkbox" class="tier-check" value="only" checked> Flat CMOs</label>
+      <label><input type="checkbox" class="tier-check" value="detailed" checked> Detailed sub-findings</label>
+      <label><input type="checkbox" class="tier-check" value="programme_theory" checked> Programme theories</label>
+    </div>
   </div>
   <div id="results"></div>
+</div>
+
+</main>
+<aside class="col-right"></aside>
 </div>
 
 <script>
@@ -421,7 +399,7 @@ async function loadStats() {
   try {
     const resp = await fetch('/api/stats');
     const data = await resp.json();
-    $('stats-line').textContent = `Currently searching ${data.n_cmos} CMOs from ${data.n_articles} articles.`;
+    $('stats-line').textContent = `Currently covers ${data.n_cmos} CMOs from ${data.n_articles} open-access articles.`;
   } catch (e) { /* stats are a nice-to-have, fail silently */ }
 }
 
@@ -449,9 +427,14 @@ async function runSearch() {
   }
   const words = queryWords(`${qc} ${qm} ${qo}`);
   const wc = $('wc').value, wm = $('wm').value, wo = $('wo').value, topK = $('topk').value;
+  const tiers = [...document.querySelectorAll('.tier-check:checked')].map(el => el.value).join(',');
+  if (!tiers) {
+    resultsEl.innerHTML = '<div class="empty">Select at least one kind of CMO to search.</div>';
+    return;
+  }
   resultsEl.innerHTML = '<div class="loading">Searching...</div>';
   try {
-    const resp = await fetch(`/api/search?qc=${encodeURIComponent(qc)}&qm=${encodeURIComponent(qm)}&qo=${encodeURIComponent(qo)}&wc=${wc}&wm=${wm}&wo=${wo}&top_k=${topK}`);
+    const resp = await fetch(`/api/search?qc=${encodeURIComponent(qc)}&qm=${encodeURIComponent(qm)}&qo=${encodeURIComponent(qo)}&wc=${wc}&wm=${wm}&wo=${wo}&top_k=${topK}&tiers=${encodeURIComponent(tiers)}`);
     const data = await resp.json();
     if (data.error) { resultsEl.innerHTML = `<div class="empty">${escapeHtml(data.error)}</div>`; return; }
     if (!data.results.length) { resultsEl.innerHTML = '<div class="empty">No results.</div>'; return; }

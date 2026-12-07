@@ -55,7 +55,9 @@ def api_search():
     w_m = float(request.args.get("wm", 1))
     w_o = float(request.args.get("wo", 1))
     top_k = max(1, min(50, int(request.args.get("top_k", 10))))
-    results = search(context_q, mechanism_q, outcome_q, w_c, w_m, w_o, top_k=top_k)
+    tiers_param = request.args.get("tiers", "").strip()
+    tiers = set(tiers_param.split(",")) if tiers_param else None
+    results = search(context_q, mechanism_q, outcome_q, w_c, w_m, w_o, top_k=top_k, tiers=tiers)
     return jsonify({"results": results})
 
 

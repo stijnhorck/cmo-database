@@ -17,4 +17,12 @@ jobs:
       - name: Ping the live app
         # /api/stats, not /, so this never counts as a "search" against the
         # OpenAI-backed rate limiter -- it's a cheap read-only DB count.
-        run: curl -fsS --max-time 100 https://cmo-databse.onrender.com/api/stats
+        #
+        # --max-time 280, not the original 100: a ping that lands on a fully
+        # cold instance has to wait out Render's own container start-up on
+        # top of the app's own boot (DB re-download + cache rebuild), which
+        # can together exceed 100s and made this step fail with curl exit
+        # code 28 (timeout) even though the request still reached Render and
+        # presumably still woke it -- the Action just gave up waiting too
+        # early to see that.
+        run: curl -fsS --max-time 280 https://cmo-databse.onrender.com/api/stats

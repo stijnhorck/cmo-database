@@ -93,7 +93,10 @@ def _load_cache() -> dict:
     return _cache
 
 
-def search(context_q: str, mechanism_q: str, outcome_q: str, w_c: float, w_m: float, w_o: float, top_k: int = 5) -> list[dict]:
+def search(
+    context_q: str, mechanism_q: str, outcome_q: str, w_c: float, w_m: float, w_o: float,
+    top_k: int = 5, tiers: set[str] | None = None,
+) -> list[dict]:
     total = w_c + w_m + w_o
     w_c, w_m, w_o = w_c / total, w_m / total, w_o / total
 
@@ -141,7 +144,16 @@ def search(context_q: str, mechanism_q: str, outcome_q: str, w_c: float, w_m: fl
     pct_m = 100 * term_m / pct_basis
     pct_o = 100 * term_o / pct_basis
 
-    top_k = min(top_k, len(score))
+    if tiers:
+        # Excluded tiers are pushed to -inf so they can never land in the
+        # top_k, rather than filtering the arrays (which would desync every
+        # other per-row array computed above).
+        tier_mask = np.array([meta_row[2] in tiers for meta_row in cache["meta"]])
+        score = np.where(tier_mask, score, -np.inf)
+
+    top_k = min(top_k, int(np.isfinite(score).sum()))
+    if top_k == 0:
+        return []
     top_idx = np.argpartition(-score, top_k - 1)[:top_k]
     top_idx = top_idx[np.argsort(-score[top_idx])]
 
