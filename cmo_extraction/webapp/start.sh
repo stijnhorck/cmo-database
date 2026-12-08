@@ -6,7 +6,7 @@
 set -e
 
 DB_PATH="cmo_extraction/db/cmo_store.sqlite"
-DB_URL="https://github.com/stijnhorck/cmo-databse/releases/latest/download/cmo_store.sqlite"
+DB_URL="https://github.com/stijnhorck/cmo-database/releases/latest/download/cmo_store.sqlite"
 
 mkdir -p "$(dirname "$DB_PATH")"
 

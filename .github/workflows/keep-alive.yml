@@ -25,4 +25,4 @@ jobs:
         # code 28 (timeout) even though the request still reached Render and
         # presumably still woke it -- the Action just gave up waiting too
         # early to see that.
-        run: curl -fsS --max-time 280 https://cmo-databse.onrender.com/api/stats
+        run: curl -fsS --max-time 280 https://cmo-database.onrender.com/api/stats
