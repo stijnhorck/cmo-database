@@ -23,10 +23,17 @@ app = Flask(__name__)
 # cold start timing out while it builds the cache.
 _load_cache()
 
-# Rate limiting: a search costs a (tiny) real OpenAI API call, so this is the
-# safety net against someone hammering the endpoint and running up the bill,
-# on top of the hard budget cap set in the OpenAI dashboard.
-limiter = Limiter(get_remote_address, app=app, default_limits=["200 per day", "30 per hour"])
+# Rate limiting: a search costs a (tiny) real OpenAI API call, so this is a
+# secondary safety net against someone hammering the endpoint and running up
+# the bill, on top of the hard budget cap already set in the OpenAI
+# dashboard (the actual backstop). Deliberately NOT a `default_limits` that
+# would also cover "/" and "/api/stats": those cost nothing (a static page,
+# a cheap local DB count), so there's nothing to protect there, and several
+# colleagues testing from behind the same shared/university IP were able to
+# exhaust a blanket "200 per day" after little more than a hundred ordinary
+# page loads -- before a single search. The limit below applies to
+# /api/search only.
+limiter = Limiter(get_remote_address, app=app)
 
 
 @app.route("/")
@@ -44,7 +51,7 @@ def api_stats():
 
 
 @app.route("/api/search")
-@limiter.limit("15 per minute")
+@limiter.limit("15 per minute; 1000 per day")
 def api_search():
     context_q = request.args.get("qc", "").strip()
     mechanism_q = request.args.get("qm", "").strip()
