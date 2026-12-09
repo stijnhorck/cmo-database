@@ -234,6 +234,8 @@
   .provenance .article-description { margin-top: 3px; }
 
   .empty, .loading { text-align: center; color: var(--muted); padding: 40px 0; font-size: 14px; }
+
+  .search-explainer { text-align: left; font-size: 13px; line-height: 1.55; color: var(--muted); margin: 0 0 12px; }
 </style>
 </head>
 <body>
@@ -261,6 +263,8 @@
       <li><b>Build a Theory of Change.</b> For each link you want to include, see which CMOs have already been investigated and use that evidence to ground it.</li>
     </ul>
   </div>
+
+  <p class="search-explainer">How this works: describe your situation in your own words, split into Context, Mechanism and Outcome below. The search looks for articles with a similar <em>meaning</em>, not just matching keywords, and ranks them by how closely each part matches &mdash; so a few honest sentences work better than a list of keywords.</p>
 
   <form id="landingForm">
     <div class="cmo-fields">
@@ -399,7 +403,7 @@ async function loadStats() {
   try {
     const resp = await fetch('/api/stats');
     const data = await resp.json();
-    $('stats-line').textContent = `Currently covers ${data.n_cmos} CMOs from ${data.n_articles} open-access articles.`;
+    $('stats-line').textContent = `Currently covers ${data.n_cmos} CMOs from ${data.n_articles} articles.`;
   } catch (e) { /* stats are a nice-to-have, fail silently */ }
 }
 
