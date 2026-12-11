@@ -113,6 +113,7 @@
   .cmo-fields { display: flex; flex-direction: column; gap: 10px; }
   .cmo-field { display: flex; flex-direction: column; gap: 4px; text-align: left; }
   .cmo-field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .cmo-field label .field-hint { font-weight: 400; font-style: italic; text-transform: none; }
   .cmo-field label .letter-inline {
     display: inline-flex; align-items: center; justify-content: center;
     width: 18px; height: 18px; border-radius: 50%; background: var(--sage-bg);
@@ -268,15 +269,14 @@
   <p class="search-explainer">How this works: describe your situation in your own words, split into Context, Mechanism and Outcome below. The search looks for articles with a similar <em>meaning</em>, not just matching keywords, and ranks them by how closely each part matches &mdash; so a few honest sentences work better than a list of keywords.</p>
 
   <form id="landingForm">
-    <p class="search-explainer">Looking for a mechanism that works? Leave Mechanism blank below &mdash; Context and Outcome are enough to search on.</p>
     <div class="cmo-fields">
       <div class="cmo-field">
         <label for="landingC"><span class="letter-inline">C</span>Context</label>
         <textarea id="landingC" class="cmo-input" rows="2" placeholder="The circumstances: who's involved, what setting, what conditions"></textarea>
       </div>
       <div class="cmo-field">
-        <label for="landingM"><span class="letter-inline">M</span>Mechanism</label>
-        <textarea id="landingM" class="cmo-input" rows="2" placeholder="The underlying process: why people start to think, feel, or act differently (optional)"></textarea>
+        <label for="landingM"><span class="letter-inline">M</span>Mechanism <span class="field-hint">(leave blank to find mechanisms that fit this context and outcome)</span></label>
+        <textarea id="landingM" class="cmo-input" rows="2" placeholder="The underlying process: why people start to think, feel, or act differently"></textarea>
       </div>
       <div class="cmo-field">
         <label for="landingO"><span class="letter-inline">O</span>Outcome</label>
@@ -295,15 +295,14 @@
   </div>
   <div class="panel">
     <div class="query-row">
-      <p class="search-explainer">Looking for a mechanism that works? Leave Mechanism blank &mdash; Context and Outcome are enough to search on.</p>
       <div class="cmo-fields">
         <div class="cmo-field">
           <label for="qc"><span class="letter-inline">C</span>Context</label>
           <textarea id="qc" class="cmo-input" rows="2"></textarea>
         </div>
         <div class="cmo-field">
-          <label for="qm"><span class="letter-inline">M</span>Mechanism</label>
-          <textarea id="qm" class="cmo-input" rows="2" placeholder="optional"></textarea>
+          <label for="qm"><span class="letter-inline">M</span>Mechanism <span class="field-hint">(leave blank to find mechanisms that fit this context and outcome)</span></label>
+          <textarea id="qm" class="cmo-input" rows="2"></textarea>
         </div>
         <div class="cmo-field">
           <label for="qo"><span class="letter-inline">O</span>Outcome</label>
