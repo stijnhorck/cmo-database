@@ -261,12 +261,14 @@
       <li><b>Check a CMO.</b> Find out whether an article has already investigated this context-mechanism-outcome combination before you repeat the work.</li>
       <li><b>Refine a CMO.</b> Get notified of similar CMOs in the literature, so you can make your own sharper and better grounded.</li>
       <li><b>Build a Theory of Change.</b> For each link you want to include, see which CMOs have already been investigated and use that evidence to ground it.</li>
+      <li><b>Find a mechanism that works.</b> Know the Context and the Outcome you want, but not how to get there? Leave Mechanism blank and see which mechanisms the literature reports.</li>
     </ul>
   </div>
 
   <p class="search-explainer">How this works: describe your situation in your own words, split into Context, Mechanism and Outcome below. The search looks for articles with a similar <em>meaning</em>, not just matching keywords, and ranks them by how closely each part matches &mdash; so a few honest sentences work better than a list of keywords.</p>
 
   <form id="landingForm">
+    <p class="search-explainer">Looking for a mechanism that works? Leave Mechanism blank below &mdash; Context and Outcome are enough to search on.</p>
     <div class="cmo-fields">
       <div class="cmo-field">
         <label for="landingC"><span class="letter-inline">C</span>Context</label>
@@ -274,7 +276,7 @@
       </div>
       <div class="cmo-field">
         <label for="landingM"><span class="letter-inline">M</span>Mechanism</label>
-        <textarea id="landingM" class="cmo-input" rows="2" placeholder="The underlying process: why people start to think, feel, or act differently"></textarea>
+        <textarea id="landingM" class="cmo-input" rows="2" placeholder="The underlying process: why people start to think, feel, or act differently (optional)"></textarea>
       </div>
       <div class="cmo-field">
         <label for="landingO"><span class="letter-inline">O</span>Outcome</label>
@@ -293,6 +295,7 @@
   </div>
   <div class="panel">
     <div class="query-row">
+      <p class="search-explainer">Looking for a mechanism that works? Leave Mechanism blank &mdash; Context and Outcome are enough to search on.</p>
       <div class="cmo-fields">
         <div class="cmo-field">
           <label for="qc"><span class="letter-inline">C</span>Context</label>
@@ -300,7 +303,7 @@
         </div>
         <div class="cmo-field">
           <label for="qm"><span class="letter-inline">M</span>Mechanism</label>
-          <textarea id="qm" class="cmo-input" rows="2"></textarea>
+          <textarea id="qm" class="cmo-input" rows="2" placeholder="optional"></textarea>
         </div>
         <div class="cmo-field">
           <label for="qo"><span class="letter-inline">O</span>Outcome</label>
@@ -311,7 +314,7 @@
         <button id="searchBtn">Search</button>
       </div>
     </div>
-    <div class="pref-label">What matters most to you? (how the 70% outside the overall-CMO match is split)</div>
+    <div class="pref-label">What matters most to you? Adjust these to change how closely each part needs to match for a result to rank higher.</div>
     <div class="weights">
       <div class="weight-field">
         <label for="wc">Context</label>
@@ -399,6 +402,19 @@ function highlight(text, words) {
   return escaped.replace(re, '<mark>$1</mark>');
 }
 
+// Highlights pre-computed mechanism keywords (see generate_mechanism_keywords.py)
+// instead of query words -- used only when the search had no Mechanism query
+// of its own to match against (Context+Outcome-only search), so the two
+// highlight sources never land on the same field at once. Longest-first so a
+// shorter keyword contained inside a longer one doesn't split the match.
+function highlightKeywords(text, keywords) {
+  const escaped = escapeHtml(text);
+  if (!keywords || !keywords.length) return escaped;
+  const sorted = [...keywords].sort((a, b) => b.length - a.length).map(escapeRegExp);
+  const re = new RegExp('(' + sorted.join('|') + ')', 'gi');
+  return escaped.replace(re, '<mark>$1</mark>');
+}
+
 async function loadStats() {
   try {
     const resp = await fetch('/api/stats');
@@ -425,10 +441,11 @@ function showLanding() {
 async function runSearch() {
   const qc = $('qc').value.trim(), qm = $('qm').value.trim(), qo = $('qo').value.trim();
   const resultsEl = $('results');
-  if (!qc || !qm || !qo) {
-    resultsEl.innerHTML = '<div class="empty">Please fill in Context, Mechanism and Outcome.</div>';
+  if (!qc || !qo) {
+    resultsEl.innerHTML = '<div class="empty">The more detail you can give about what you\'re looking for, the better the search can help &mdash; at least Context and Outcome are needed.</div>';
     return;
   }
+  const mechanismMode = !qm;
   const words = queryWords(`${qc} ${qm} ${qo}`);
   const wc = $('wc').value, wm = $('wm').value, wo = $('wo').value, topK = $('topk').value;
   const tiers = [...document.querySelectorAll('.tier-check:checked')].map(el => el.value).join(',');
@@ -442,13 +459,14 @@ async function runSearch() {
     const data = await resp.json();
     if (data.error) { resultsEl.innerHTML = `<div class="empty">${escapeHtml(data.error)}</div>`; return; }
     if (!data.results.length) { resultsEl.innerHTML = '<div class="empty">No results.</div>'; return; }
-    resultsEl.innerHTML = data.results.map(r => renderHit(r, words)).join('');
+    resultsEl.innerHTML = data.results.map(r => renderHit(r, words, mechanismMode)).join('');
   } catch (e) {
     resultsEl.innerHTML = `<div class="empty">Error: ${escapeHtml(String(e))}</div>`;
   }
 }
 
-function renderHit(r, words) {
+function renderHit(r, words, mechanismMode) {
+  const mLine = mechanismMode ? highlightKeywords(r.mechanism, r.mechanism_keywords) : highlight(r.mechanism, words);
   return `
     <div class="hit">
       <div class="hit-top">
@@ -457,7 +475,7 @@ function renderHit(r, words) {
       </div>
       <div class="cmo-lines">
         <div><b>C</b> &nbsp;${highlight(r.context, words)}</div>
-        <div><b>M</b> &nbsp;${highlight(r.mechanism, words)}</div>
+        <div><b>M</b> &nbsp;${mLine}</div>
         <div><b>O</b> &nbsp;${highlight(r.outcome, words)}</div>
       </div>
       <div class="provenance">
@@ -473,7 +491,7 @@ function renderHit(r, words) {
 $('landingForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const c = $('landingC').value.trim(), m = $('landingM').value.trim(), o = $('landingO').value.trim();
-  if (c && m && o) showApp(c, m, o);
+  if (c && o) showApp(c, m, o);
 });
 $('backLink').addEventListener('click', (e) => { e.preventDefault(); showLanding(); });
 $('searchBtn').addEventListener('click', runSearch);

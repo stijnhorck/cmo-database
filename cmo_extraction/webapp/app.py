@@ -56,8 +56,10 @@ def api_search():
     context_q = request.args.get("qc", "").strip()
     mechanism_q = request.args.get("qm", "").strip()
     outcome_q = request.args.get("qo", "").strip()
-    if not (context_q and mechanism_q and outcome_q):
-        return jsonify({"error": "context, mechanism and outcome are all required"}), 400
+    # Mechanism is optional (search on a known Context + desired Outcome to
+    # find which mechanism gets you there) -- Context and Outcome are not.
+    if not (context_q and outcome_q):
+        return jsonify({"error": "The more detail you can give about what you're looking for, the better the search can help -- at least Context and Outcome are needed."}), 400
     w_c = float(request.args.get("wc", 1))
     w_m = float(request.args.get("wm", 1))
     w_o = float(request.args.get("wo", 1))

@@ -60,7 +60,7 @@ def _load_cache() -> dict:
     cur = conn.cursor()
     rows = cur.execute(
         "SELECT c.cmo_id, c.article_key, c.tier, c.label, c.display_title, c.context, c.mechanism, c.outcome, "
-        "a.title, a.doi, a.source_url, a.short_description "
+        "a.title, a.doi, a.source_url, a.short_description, c.mechanism_keywords "
         "FROM cmos c JOIN articles a ON a.article_key = c.article_key"
     ).fetchall()
 
@@ -87,7 +87,7 @@ def _load_cache() -> dict:
         mats[f] = _normalise_rows(mats[f])
 
     _cache = {
-        "meta": rows,  # (cmo_id, article_key, tier, label, display_title, context, mechanism, outcome, title, doi, source_url, short_description)
+        "meta": rows,  # (cmo_id, article_key, tier, label, display_title, context, mechanism, outcome, title, doi, source_url, short_description, mechanism_keywords)
         "mats": mats,
     }
     return _cache
@@ -97,20 +97,37 @@ def search(
     context_q: str, mechanism_q: str, outcome_q: str, w_c: float, w_m: float, w_o: float,
     top_k: int = 5, tiers: set[str] | None = None,
 ) -> list[dict]:
+    # Mechanism is optional -- lets someone search on a known Context and
+    # desired Outcome to find which mechanisms the literature reports getting
+    # from one to the other. An empty mechanism_q can't be embedded
+    # meaningfully, so it's dropped from both the combined-CMO query and the
+    # weighted sum (its weight share goes entirely to Context/Outcome).
+    if not mechanism_q:
+        w_m = 0.0
     total = w_c + w_m + w_o
     w_c, w_m, w_o = w_c / total, w_m / total, w_o / total
 
     # Same "Context: ... | Mechanism: ... | Outcome: ..." shape used when the
     # stored cmo_text was embedded (see insert_batch.py's cmo_text()), so the
     # combined query lands in the same part of embedding space as a CMO
-    # that genuinely matches on all three parts together.
-    combined_q = f"Context: {context_q} | Mechanism: {mechanism_q} | Outcome: {outcome_q}"
+    # that genuinely matches on all three parts together. When mechanism_q is
+    # empty, that segment is left out rather than embedding an empty clause.
+    parts = [f"Context: {context_q}"]
+    if mechanism_q:
+        parts.append(f"Mechanism: {mechanism_q}")
+    parts.append(f"Outcome: {outcome_q}")
+    combined_q = " | ".join(parts)
 
     client = OpenAI(api_key=load_api_key())
-    # One call, four inputs: cheaper and faster than four separate round trips.
-    embeddings = client.embeddings.create(model=MODEL, input=[combined_q, context_q, mechanism_q, outcome_q]).data
+    names = ["cmo", "context", "outcome"]
+    inputs = [combined_q, context_q, outcome_q]
+    if mechanism_q:
+        names.append("mechanism")
+        inputs.append(mechanism_q)
+    # One call, N inputs: cheaper and faster than separate round trips.
+    embeddings = client.embeddings.create(model=MODEL, input=inputs).data
     q_vecs = {}
-    for name, item in zip(("cmo", "context", "mechanism", "outcome"), embeddings):
+    for name, item in zip(names, embeddings):
         v = np.array(item.embedding, dtype="float32")
         v = v / (np.linalg.norm(v) or 1.0)
         # Cast down to float16 to match the cached matrices -- mixing float32
@@ -120,11 +137,14 @@ def search(
 
     cache = _load_cache()
     mats = cache["mats"]
+    n = mats["cmo"].shape[0]
 
     sim_cmo = (mats["cmo"] @ q_vecs["cmo"]).astype("float32")
     sim_c = (mats["context"] @ q_vecs["context"]).astype("float32")
-    sim_m = (mats["mechanism"] @ q_vecs["mechanism"]).astype("float32")
     sim_o = (mats["outcome"] @ q_vecs["outcome"]).astype("float32")
+    # w_m is 0 here (and term_m below drops out) when mechanism_q was empty,
+    # so this all-zero stand-in is never actually used in the score.
+    sim_m = (mats["mechanism"] @ q_vecs["mechanism"]).astype("float32") if mechanism_q else np.zeros(n, dtype="float32")
 
     term_cmo = CMO_WEIGHT * sim_cmo
     term_c = (1 - CMO_WEIGHT) * w_c * sim_c
@@ -160,7 +180,11 @@ def search(
     meta = cache["meta"]
     results = []
     for i in top_idx:
-        cmo_id, article_key, tier, label, display_title, context, mechanism, outcome, title, doi, source_url, short_description = meta[i]
+        cmo_id, article_key, tier, label, display_title, context, mechanism, outcome, title, doi, source_url, short_description, mechanism_keywords_json = meta[i]
+        try:
+            mechanism_keywords = json.loads(mechanism_keywords_json) if mechanism_keywords_json else []
+        except (TypeError, ValueError):
+            mechanism_keywords = []
         results.append({
             "score": float(score[i]), "sim_cmo": float(sim_cmo[i]), "sim_c": float(sim_c[i]),
             "sim_m": float(sim_m[i]), "sim_o": float(sim_o[i]),
@@ -174,6 +198,11 @@ def search(
             "context": context, "mechanism": mechanism, "outcome": outcome,
             "title": title, "doi": doi, "source_url": source_url,
             "article_description": short_description,
+            # Pre-computed (see generate_mechanism_keywords.py), used by the UI
+            # to highlight what characterises the mechanism when it searched
+            # on Context+Outcome alone (mechanism_q empty) and so has no query
+            # words of its own to highlight there instead.
+            "mechanism_keywords": mechanism_keywords,
         })
     return results
 
